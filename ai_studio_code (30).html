@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <title>Transparent Bubble Flow Clock</title>
+    <!-- Premium Font Loading -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            background-color: #375487;
+            font-family: 'Inter', -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        /* Top Header - Minimalist visual priority */
+        .app-header {
+            position: absolute;
+            top: calc(35px + env(safe-area-inset-top));
+            z-index: 10;
+            text-align: center;
+            pointer-events: none;
+            width: 100%;
+            opacity: 0.6; 
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .app-title {
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin: 0;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+        /* Frosted Glass Floating Capsule - Apple style */
+        .control-panel {
+            position: absolute;
+            bottom: calc(40px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            gap: 8px;
+            padding: 0 12px;
+            height: 54px; 
+            background: rgba(255, 255, 255, 0.08); 
+            backdrop-filter: blur(35px);
+            -webkit-backdrop-filter: blur(35px);
+            border: 1px solid rgba(255, 255, 255, 0.12); 
+            border-radius: 999px; 
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+            pointer-events: auto;
+            align-items: center;
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.85); 
+            height: 38px;
+            padding: 0 18px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            outline: none;
+        }
+        .btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .btn.active {
+            color: #93c5fd;
+            background: rgba(147, 197, 253, 0.18);
+        }
+
+        /* Glassmorphic Style Customizer Drawer */
+        .style-panel {
+            position: absolute;
+            top: calc(100px + env(safe-area-inset-top));
+            right: 20px;
+            z-index: 20;
+            width: 250px;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(35px);
+            -webkit-backdrop-filter: blur(35px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+            transform: translateX(320px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .style-panel.open {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .style-title {
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            padding-bottom: 8px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .control-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .picker-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .color-input-wrapper {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .color-input-wrapper input[type="color"] {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 55px;
+            height: 55px;
+            border: none;
+            cursor: pointer;
+            background: none;
+        }
+
+        /* UI fade-out transition class */
+        .fade-ui {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Mobile adaptation for styling drawer */
+        @media (max-width: 600px) {
+            .app-header {
+                top: calc(25px + env(safe-area-inset-top));
+            }
+            .app-title {
+                font-size: 9px;
+                letter-spacing: 4px;
+            }
+            .control-panel {
+                bottom: calc(32px + env(safe-area-inset-bottom));
+                width: calc(100% - 48px);
+                max-width: 350px;
+                justify-content: center;
+            }
+            .btn {
+                padding: 0 12px;
+                font-size: 11px;
+                flex: 1;
+                justify-content: center;
+            }
+            .style-panel {
+                top: auto;
+                bottom: calc(110px + env(safe-area-inset-bottom));
+                right: 50%;
+                transform: translate(50%, 420px);
+                width: calc(100% - 40px);
+                max-width: 290px;
+                max-height: 250px;
+            }
+            .style-panel.open {
+                transform: translate(50%, 0);
+            }
+        }
+        @media (max-width: 360px) {
+            .control-panel {
+                bottom: calc(24px + env(safe-area-inset-bottom));
+                width: calc(100% - 32px);
+                gap: 4px;
+                padding: 0 8px;
+            }
+            .btn {
+                padding: 0 8px;
+                font-size: 10px;
+                gap: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="ui-header" class="app-header fade-ui">
+        <h1 class="app-title">Transparent Flow</h1>
+    </div>
+    <div id="canvas-container"></div>
+
+    <!-- UI Customization Drawer -->
+    <div id="style-panel" class="style-panel">
+        <h3 class="style-title">Customize style</h3>
+        
+        <div class="control-group">
+            <span class="control-label">Background gradient</span>
+            <div class="picker-row">
+                <div class="color-input-wrapper">
+                    <input type="color" id="bg-top-color" value="#2b4474">
+                </div>
+                <div class="color-input-wrapper">
+                    <input type="color" id="bg-bot-color" value="#df917c">
+                </div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Outer bubble glass tint</span>
+            <div class="color-input-wrapper">
+                <input type="color" id="outer-tint-color" value="#ffffff">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Bond / merger color</span>
+            <div class="color-input-wrapper">
+                <input type="color" id="bond-color" value="#4052e0">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Minute path (Darker color)</span>
+            <div class="color-input-wrapper">
+                <input type="color" id="minute-color" value="#052345">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Central Jar Liquid Gradient</span>
+            <div class="picker-row">
+                <div class="color-input-wrapper">
+                    <input type="color" id="center-top-color" value="#253595">
+                </div>
+                <div class="color-input-wrapper">
+                    <input type="color" id="center-bot-color" value="#f5a682">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ui-panel" class="control-panel fade-ui">
+        <button id="btn-ambient" class="btn">
+            <span>≈</span> Rain: OFF
+        </button>
+        <button id="btn-merger" class="btn active">
+            <span>○○</span> Merger: ON
+        </button>
+        <button id="btn-style" class="btn">
+            <span>⚙</span> Style
+        </button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- Web Audio Engine ---
+        class ProceduralAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.rainGain = null;
+                this.rumbleGain = null;
+                this.ambientActive = false;
+                this.mergerActive = true;
+            }
+
+            init() {
+                if (this.ctx) return;
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.setupAmbient();
+            }
+
+            unlock() {
+                this.init();
+                if (this.ctx) {
+                    if (this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.0, this.ctx.currentTime);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(0);
+                    osc.stop(0.05);
+                }
+            }
+
+            setupAmbient() {
+                const bufferSize = this.ctx.sampleRate * 2;
+                
+                const rainBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const rainData = rainBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    rainData[i] = Math.random() * 2.0 - 1.0;
+                }
+                const rainSource = this.ctx.createBufferSource();
+                rainSource.buffer = rainBuffer;
+                rainSource.loop = true;
+
+                const rainFilter = this.ctx.createBiquadFilter();
+                rainFilter.type = 'lowpass';
+                rainFilter.frequency.value = 1100;
+
+                this.rainGain = this.ctx.createGain();
+                this.rainGain.gain.value = 0.0;
+
+                rainSource.connect(rainFilter);
+                rainFilter.connect(this.rainGain);
+                this.rainGain.connect(this.ctx.destination);
+                rainSource.start(0);
+
+                const rumbleBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const rumbleData = rumbleBuffer.getChannelData(0);
+                let filterState = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2.0 - 1.0;
+                    rumbleData[i] = (filterState + (0.02 * white)) / 1.02;
+                    filterState = rumbleData[i];
+                }
+                const rumbleSource = this.ctx.createBufferSource();
+                rumbleSource.buffer = rumbleBuffer;
+                rumbleSource.loop = true;
+
+                const rumbleFilter = this.ctx.createBiquadFilter();
+                rumbleFilter.type = 'lowpass';
+                rumbleFilter.frequency.value = 85;
+
+                this.rumbleGain = this.ctx.createGain();
+                this.rumbleGain.gain.value = 0.0;
+
+                const rumbleLFO = this.ctx.createOscillator();
+                rumbleLFO.frequency.value = 0.12; 
+                const rumbleLFOGain = this.ctx.createGain();
+                rumbleLFOGain.gain.value = 0.04;
+
+                rumbleLFO.connect(rumbleLFOGain);
+                rumbleLFOGain.connect(this.rumbleGain.gain);
+
+                rumbleSource.connect(rumbleFilter);
+                rumbleFilter.connect(this.rumbleGain);
+                this.rumbleGain.connect(this.ctx.destination);
+                
+                rumbleSource.start(0);
+                rumbleLFO.start(0);
+            }
+
+            toggleAmbient() {
+                this.init();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                
+                this.ambientActive = !this.ambientActive;
+                const targetRain = this.ambientActive ? 0.08 : 0.0;
+                const targetRumble = this.ambientActive ? 0.12 : 0.0;
+
+                this.rainGain.gain.setTargetAtTime(targetRain, this.ctx.currentTime, 1.2);
+                this.rumbleGain.gain.setTargetAtTime(targetRumble, this.ctx.currentTime, 1.8);
+                return this.ambientActive;
+            }
+
+            toggleMerger() {
+                this.mergerActive = !this.mergerActive;
+                return this.mergerActive;
+            }
+
+            playFluidBloop() {
+                if (!this.mergerActive) return;
+                this.init();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const amp = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(650, now + 0.15);
+
+                amp.gain.setValueAtTime(0.0, now);
+                amp.gain.linearRampToValueAtTime(0.45, now + 0.02); 
+                amp.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+                osc.connect(amp);
+                amp.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        const audioEngine = new ProceduralAudioEngine();
+
+        function handleAudioGestureUnlock() {
+            audioEngine.unlock();
+            window.removeEventListener('click', handleAudioGestureUnlock);
+            window.removeEventListener('touchstart', handleAudioGestureUnlock);
+            window.removeEventListener('pointerdown', handleAudioGestureUnlock);
+        }
+        window.addEventListener('click', handleAudioGestureUnlock);
+        window.addEventListener('touchstart', handleAudioGestureUnlock);
+        window.addEventListener('pointerdown', handleAudioGestureUnlock);
+
+        document.getElementById('btn-ambient').addEventListener('click', function(e) {
+            e.stopPropagation();
+            const active = audioEngine.toggleAmbient();
+            this.className = active ? "btn active" : "btn";
+            this.innerHTML = active ? "<span>≈</span> Rain: ON" : "<span>≈</span> Rain: OFF";
+            resetUITimer();
+        });
+
+        document.getElementById('btn-merger').addEventListener('click', function(e) {
+            e.stopPropagation();
+            const active = audioEngine.toggleMerger();
+            this.className = active ? "btn active" : "btn";
+            this.innerHTML = active ? "<span>○○</span> Merger: ON" : "<span>○○</span> Merger: OFF";
+            resetUITimer();
+        });
+
+        // Toggle visual style panel
+        const stylePanel = document.getElementById('style-panel');
+        document.getElementById('btn-style').addEventListener('click', function(e) {
+            e.stopPropagation();
+            stylePanel.classList.toggle('open');
+            this.classList.toggle('active');
+            resetUITimer();
+        });
+
+        // Hide customized style panel when clicking elsewhere
+        window.addEventListener('pointerdown', (e) => {
+            if (!stylePanel.contains(e.target) && e.target.id !== 'btn-style' && !e.target.closest('#btn-style')) {
+                stylePanel.classList.remove('open');
+                document.getElementById('btn-style').classList.remove('active');
+            }
+        });
+
+        // --- Offscreen Canvas for Typography (Restored strictly to original Hour text) ---
+        const textCanvas = document.createElement('canvas');
+        textCanvas.width = 512;
+        textCanvas.height = 512;
+        const ctx = textCanvas.getContext('2d');
+        const textTexture = new THREE.CanvasTexture(textCanvas);
+        textTexture.minFilter = THREE.LinearFilter;
+
+        let currentHour = "";
+        let targetHour = "";
+        let transitionProgress = 1.0;
+
+        function drawHourText(last, target, progress) {
+            ctx.clearRect(0, 0, 512, 512);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+
+            ctx.font = '500 155px "Inter", -apple-system, sans-serif';
+
+            if (progress < 1.0 && last !== "") {
+                ctx.globalAlpha = 1.0 - progress;
+                ctx.fillText(last, 256, 256);
+                ctx.globalAlpha = progress;
+                ctx.fillText(target, 256, 256);
+            } else {
+                ctx.globalAlpha = 1.0;
+                ctx.fillText(target, 256, 256);
+            }
+            textTexture.needsUpdate = true;
+        }
+
+        // --- HIGH PERFORMANCE RAYMARCHING ENGINE ---
+
+        const vertexShader = `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = vec4(position, 1.0);
+            }
+        `;
+
+        const fragmentShader = `
+            precision highp float;
+
+            uniform vec2 u_resolution;
+            uniform float u_time;
+            uniform vec2 u_camera_offset;
+            uniform float u_minute;
+            uniform float u_second;
+            uniform float u_hour_float; 
+            uniform float u_transition;
+            uniform float u_is_pm;
+            uniform sampler2D u_text_texture;
+
+            // Style uniforms
+            uniform vec3 u_bg_top;
+            uniform vec3 u_bg_bot;
+            uniform vec3 u_outer_tint;
+            uniform vec3 u_bond_color;
+            uniform vec3 u_minute_color;
+            uniform vec3 u_center_top;
+            uniform vec3 u_center_bot;
+
+            varying vec2 vUv;
+
+            #define PI 3.14159265359
+            #define TWO_PI 6.28318530718
+            #define HALF_PI 1.57079632679
+            #define SECTOR 0.52359877559
+            #define HALF_SECTOR 0.26179938779
+
+            // --- GLOBALS FOR PERFORMANCE ---
+            vec3 g_pos_from;
+            vec3 g_pos_to;
+            float g_r_outer;
+            float g_ring_radius;
+            float g_from_idx;
+            float g_to_idx;
+            float g_m_angle_mid;
+            float g_m_from_idx;
+            float g_bridge_suppress;
+            float g_separation;
+            float g_r_center;
+
+            float smin(float a, float b, float k) {
+                float h = max(k - abs(a - b), 0.0) / k;
+                return min(a, b) - h * h * h * k * (1.0 / 6.0);
+            }
+
+            float map_center(vec3 p) {
+                return length(p) - g_r_center;
+            }
+
+            float map_outer(vec3 p) {
+                float p_angle = atan(p.y, p.x);
+                
+                // Domain Repetition
+                float base_fi = floor(mod((HALF_PI - p_angle) / SECTOR + 0.5, 12.0));
+                
+                float d_outer = 1e5;
+                
+                for(int j = -1; j <= 1; j++) {
+                    float fi = mod(base_fi + float(j), 12.0);
+                    
+                    if (abs(fi - g_from_idx) < 0.5 || abs(fi - g_to_idx) < 0.5) continue;
+
+                    float angle = HALF_PI - fi * SECTOR;
+                    vec3 pos = vec3(cos(angle), sin(angle), 0.0) * g_ring_radius;
+                    
+                    float wobble = sin(u_time * 0.6 + fi * 1.5) * 0.012;
+                    pos.xy += vec2(wobble, wobble * 0.7);
+                    
+                    d_outer = min(d_outer, length(p - pos) - g_r_outer);
+                }
+
+                // Active pair droplet merging
+                float w = sin(p.x * 4.0 + u_time * 2.0) *
+                          cos(p.y * 4.0 - u_time * 1.5) *
+                          sin(p.z * 4.0 + u_time * 1.2) * 0.03;
+
+                float r_active = g_r_outer + w;
+                float d_from = length(p - g_pos_from) - r_active;
+                float d_to   = length(p - g_pos_to)   - r_active;
+                float d_active = smin(d_from, d_to, 0.38);
+
+                float d_ring_system = min(d_outer, d_active);
+
+                // Liquid Tension Minute Bridge
+                float angle_diff = p_angle - g_m_angle_mid;
+                angle_diff = mod(angle_diff + PI, TWO_PI) - PI;
+
+                float angle_clamped = clamp(angle_diff, -HALF_SECTOR, HALF_SECTOR);
+                vec3 pos_arc = vec3(cos(g_m_angle_mid + angle_clamped), sin(g_m_angle_mid + angle_clamped), 0.0) * g_ring_radius;
+
+                float r_bridge = mix(0.028, 0.075, smoothstep(0.0, 0.2618, abs(angle_diff))) * g_bridge_suppress;
+                float d_bridge = length(p - pos_arc) - r_bridge;
+
+                return smin(d_ring_system, d_bridge, 0.09);
+            }
+
+            vec2 map(vec3 p) {
+                float dc = map_center(p);
+                float do_outer = map_outer(p);
+                if (dc < do_outer) return vec2(dc, 0.0); 
+                return vec2(do_outer, 1.0);              
+            }
+
+            vec3 calcNormal(vec3 p) {
+                const vec2 e = vec2(0.005, -0.005);
+                return normalize(
+                    e.xyy * map(p + e.xyy).x +
+                    e.yyx * map(p + e.yyx).x +
+                    e.yxy * map(p + e.yxy).x +
+                    e.xxx * map(p + e.xxx).x
+                );
+            }
+
+            // Procedural 3D Environmental Map with customizable colors
+            vec3 getEnvironment(vec3 rd) {
+                float gradient = (rd.y - rd.x) * 0.45 + 0.5;
+                gradient = clamp(gradient, 0.0, 1.0);
+                
+                vec3 envColor = mix(u_bg_bot, u_bg_top, gradient);
+                
+                // Studio Softbox Reflection 1 (Top-Right-Front)
+                vec3 boxDir1 = normalize(vec3(1.2, 1.8, -1.0));
+                float box1 = smoothstep(0.88, 0.97, dot(rd, boxDir1));
+                envColor += vec3(1.0) * box1 * 0.45;
+                
+                // Studio Softbox Reflection 2 (Left-Front)
+                vec3 boxDir2 = normalize(vec3(-1.8, 0.5, -1.0));
+                float box2 = smoothstep(0.92, 0.99, dot(rd, boxDir2));
+                envColor += vec3(0.9, 0.95, 1.0) * box2 * 0.25;
+                
+                return envColor;
+            }
+
+            void main() {
+                vec2 uv = vUv - 0.5;
+                float aspect = u_resolution.x / u_resolution.y;
+                float isPortrait = step(aspect, 1.0);
+
+                // --- OPTIMIZED MOBILE LAYOUT CONSTANTS ---
+                g_ring_radius = mix(1.65, 1.45, isPortrait);
+                g_r_outer = mix(0.22, 0.23, isPortrait);
+                g_r_center = mix(0.48, 0.45, isPortrait);
+
+                float sec_cycle = u_second; 
+                g_from_idx = floor(sec_cycle / 5.0);
+                g_to_idx = mod(g_from_idx + 1.0, 12.0);
+                float t_merge = fract(sec_cycle / 5.0);
+
+                float angle_from = HALF_PI - g_from_idx * SECTOR;
+                float angle_to = angle_from - SECTOR;
+                
+                g_separation = 0.5 + 0.5 * cos(t_merge * TWO_PI);
+                float angle_mid = angle_from - HALF_SECTOR;
+
+                float slide_from = mix(angle_mid, angle_from, g_separation);
+                float slide_to   = mix(angle_mid, angle_to,   g_separation);
+
+                g_pos_from = vec3(cos(slide_from), sin(slide_from), 0.0) * g_ring_radius;
+                g_pos_to   = vec3(cos(slide_to),   sin(slide_to),   0.0) * g_ring_radius;
+
+                g_m_from_idx = floor(u_minute / 5.0);
+                g_m_angle_mid = (HALF_PI - g_m_from_idx * SECTOR) - HALF_SECTOR;
+
+                g_bridge_suppress = 1.0;
+                if (abs(g_m_from_idx - g_from_idx) < 0.5) {
+                    g_bridge_suppress = g_separation; 
+                }
+                // ---------------------------------------
+
+                float breath = 1.0 + 0.01 * sin(u_time * 0.523598);
+                uv *= breath;
+
+                float fit_scale = mix(3.5, 1.85, isPortrait);
+                if (aspect < 1.0) {
+                    uv *= fit_scale / aspect;
+                    uv.y += 0.12; 
+                } else {
+                    uv *= fit_scale;
+                }
+                uv.x *= aspect;
+
+                // TELEPHOTO LENS CAMERA SETUP
+                vec3 ro = vec3(u_camera_offset.x, u_camera_offset.y, 6.5);
+                vec3 rd = normalize(vec3(uv - u_camera_offset * 0.15, -3.25));
+
+                float t = 0.0;
+                float tMax = 9.0; 
+                bool hit = false;
+                vec3 p;
+                float mat_id = 0.0;
+
+                for (int i = 0; i < 42; i++) {
+                    p = ro + rd * t;
+                    vec2 res = map(p);
+                    float d = res.x;
+                    if (d < 0.002) {
+                        hit = true;
+                        mat_id = res.y;
+                        break;
+                    }
+                    t += max(d, 0.005);
+                    if (t > tMax) break;
+                }
+
+                vec3 col = vec3(0.0);
+
+                if (!hit) {
+                    col = getEnvironment(rd);
+                } 
+                else {
+                    vec3 n = calcNormal(p);
+                    vec3 v = normalize(ro - p);
+                    float ndotv = max(dot(n, v), 0.0);
+
+                    // 1. PHYSICAL 3D CHROMATIC REFRACTION
+                    vec3 refractDirR = refract(rd, n, 1.0 / 1.05);
+                    vec3 refractDirG = refract(rd, n, 1.0 / 1.06);
+                    vec3 refractDirB = refract(rd, n, 1.0 / 1.07);
+
+                    vec3 refractedCol = vec3(
+                        getEnvironment(refractDirR).r,
+                        getEnvironment(refractDirG).g,
+                        getEnvironment(refractDirB).b
+                    );
+
+                    // 2. PHYSICAL 3D REFLECTION
+                    vec3 reflectedCol = getEnvironment(reflect(rd, n));
+
+                    // 3. FRESNEL BLENDING (Schlick's approximation)
+                    float fresnel = pow(1.0 - ndotv, 3.5);
+                    float f = 0.04 + 0.96 * fresnel; // 4% baseline glass reflection
+                    
+                    vec3 baseGlass = mix(refractedCol, reflectedCol, f);
+
+                    // 4. EDGE OUTLINE ABSORTION
+                    float rimShadow = smoothstep(0.0, 0.16, ndotv);
+                    baseGlass = mix(baseGlass * vec3(0.86, 0.90, 0.97), baseGlass, rimShadow);
+
+                    col = baseGlass;
+
+                    vec3 l1 = normalize(vec3(2.5, 4.0, 3.0));
+
+                    if (mat_id == 0.0) {
+                        // --- CENTER BUBBLE (Projected custom center gradient fill) ---
+                        float fill_fraction = u_hour_float / 24.0;
+                        float glow_y = -g_r_center + 2.0 * g_r_center * fill_fraction;
+                        
+                        float liquidGradient = smoothstep(-g_r_center, g_r_center, p.y);
+                        vec3 liquidBaseColor = mix(u_center_bot, u_center_top, liquidGradient);
+                        
+                        float volumetric_fill = smoothstep(glow_y + 0.12, glow_y - 0.12, p.y);
+                        col = mix(col, col * liquidBaseColor * 1.5, volumetric_fill * 0.75);
+
+                        // Warm sunset bottom glow matching center bottom color picker
+                        float bottomGlow = exp(-pow((p.y + g_r_center) / 0.18, 2.0));
+                        col += u_center_bot * bottomGlow * 0.45 * volumetric_fill;
+
+                        // Projection mapping of Hour digit through center bubble
+                        vec3 refr = refract(rd, n, 1.0 / 1.33);
+                        if (abs(refr.z) > 0.001) {
+                            float dist_to_plane = (-0.05 - p.z) / refr.z;
+                            vec3 p_plane = p + refr * dist_to_plane;
+                            vec2 uv_text = p_plane.xy / (g_r_center * 1.55) + 0.5;
+                            
+                            if (u_transition < 1.0) {
+                                float dist_strength = (1.0 - u_transition) * 0.08;
+                                uv_text.x += sin(uv_text.y * 25.0 + u_time * 8.0) * dist_strength;
+                                uv_text.y += cos(uv_text.x * 25.0 + u_time * 8.0) * dist_strength;
+                            }
+
+                            if (uv_text.x >= 0.0 && uv_text.x <= 1.0 && uv_text.y >= 0.0 && uv_text.y <= 1.0) {
+                                float eps = 0.005;
+                                float a_center = texture2D(u_text_texture, uv_text).a;
+                                
+                                if (a_center > 0.02) {
+                                    float a_right  = texture2D(u_text_texture, uv_text + vec2(eps, 0.0)).a;
+                                    float a_up     = texture2D(u_text_texture, uv_text + vec2(0.0, eps)).a;
+                                    vec2 text_normal = vec2(a_right - a_center, a_up - a_center);
+                                    
+                                    vec3 text_n = normalize(vec3(text_normal * 20.0, 1.0));
+                                    float text_spec = pow(max(0.0, dot(reflect(-l1, text_n), v)), 32.0) * 1.6;
+                                    float text_diff = max(0.0, dot(text_n, l1)) * 0.40;
+
+                                    vec3 text_col = vec3(1.0, 1.0, 1.0) * (0.6 + 0.4 * text_diff) + vec3(1.0) * text_spec;
+                                    
+                                    float outline = smoothstep(0.1, 0.95, a_center);
+                                    col = mix(col, vec3(0.01, 0.02, 0.05), (1.0 - outline) * 0.7);
+                                    col = mix(col, text_col, a_center * 0.95);
+                                }
+                            }
+                        }
+                    } else {
+                        // --- OUTER BUBBLES (Tinted by customizable outer tint uniform) ---
+                        col *= u_outer_tint;
+
+                        float p_angle = atan(p.y, p.x);
+                        float min_angle = (HALF_PI - g_m_from_idx * SECTOR) - fract(u_minute / 5.0) * SECTOR;
+
+                        float angle_diff_from_mid = p_angle - g_m_angle_mid;
+                        angle_diff_from_mid = mod(angle_diff_from_mid + PI, TWO_PI) - PI;
+
+                        // Customizable color minute Indicator
+                        if (abs(angle_diff_from_mid) < HALF_SECTOR + 0.08) {
+                            vec3 pos_on_arc = vec3(cos(p_angle), sin(p_angle), 0.0) * g_ring_radius;
+                            float dist_to_arc = length(p - pos_on_arc);
+
+                            float diff_from_minute = p_angle - min_angle;
+                            diff_from_minute = mod(diff_from_minute + PI, TWO_PI) - PI;
+
+                            float concentration = exp(-pow(diff_from_minute / 0.15, 2.0));
+                            float radial_mask = smoothstep(0.32, 0.0, dist_to_arc);
+                            float minute_strength = concentration * radial_mask;
+
+                            if (minute_strength > 0.005) {
+                                col = mix(col, u_minute_color, minute_strength * 0.75);
+                            }
+                        }
+
+                        // Customizable color Seconds Merge 
+                        float dist_to_from = length(p - g_pos_from);
+                        float dist_to_to = length(p - g_pos_to);
+
+                        float glow_from = smoothstep(0.32, 0.0, dist_to_from);
+                        float glow_to = smoothstep(0.32, 0.0, dist_to_to);
+
+                        vec3 neck_pos = mix(g_pos_from, g_pos_to, 0.5);
+                        float dist_to_neck = length(p - neck_pos);
+                        float glow_neck = smoothstep(0.35, 0.0, dist_to_neck);
+
+                        float merge_intensity = 1.0 - g_separation;
+                        float fluid_transfer_glow = max(glow_neck, max(glow_from, glow_to)) * merge_intensity;
+
+                        if (fluid_transfer_glow > 0.01) {
+                            col = mix(col, u_bond_color, fluid_transfer_glow * 0.35);
+                        }
+
+                        // Customizable color Static Bridge Glow
+                        float angle_diff_clamp = clamp(angle_diff_from_mid, -HALF_SECTOR, HALF_SECTOR);
+                        vec3 pos_arc_exact = vec3(cos(g_m_angle_mid + angle_diff_clamp), sin(g_m_angle_mid + angle_diff_clamp), 0.0) * g_ring_radius;
+                        float dist_axis = length(p - pos_arc_exact);
+
+                        if (dist_axis < 0.18) {
+                            float min_angle_global = HALF_PI - (u_minute * 0.10471975512);
+                            float diff = mod((p_angle - min_angle_global) + PI, TWO_PI) - PI;
+                            
+                            float intensity = exp(-pow(abs(diff) / 0.11, 2.0));
+                            float bridge_mask = smoothstep(0.12, 0.0, dist_axis);
+                            col = mix(col, u_minute_color, intensity * bridge_mask * 0.6 * g_bridge_suppress);
+                        }
+                    }
+
+                    // 5. SHARP SPECULAR REFLECTIONS
+                    vec3 h1 = normalize(l1 + v);
+                    float spec1 = pow(max(0.0, dot(n, h1)), 300.0) * 1.5;
+                    
+                    vec3 l_soft = normalize(vec3(-1.5, -1.0, -1.0));
+                    vec3 h2 = normalize(l_soft + v);
+                    float soft_spec = pow(max(0.0, dot(n, h2)), 60.0) * 0.35;
+
+                    col += vec3(1.0) * spec1;          
+                    col += vec3(0.9, 0.95, 1.0) * soft_spec;
+                }
+
+                gl_FragColor = vec4(col, 1.0);
+            }
+        `;
+
+        let container, renderer, scene, camera, material, uniforms;
+        const clock = new THREE.Clock();
+
+        let mouseX = 0, mouseY = 0;
+        let targetMouseX = 0, targetMouseY = 0;
+        let lastMergerCycleIndex = -1;
+
+        let uiTimer = null;
+        const uiHeader = document.getElementById('ui-header');
+        const uiPanel = document.getElementById('ui-panel');
+
+        function hideUI() {
+            uiHeader.classList.add('fade-ui');
+            uiPanel.classList.add('fade-ui');
+        }
+
+        function showUI() {
+            uiHeader.classList.remove('fade-ui');
+            uiPanel.classList.remove('fade-ui');
+            resetUITimer();
+        }
+
+        function resetUITimer() {
+            clearTimeout(uiTimer);
+            uiTimer = setTimeout(hideUI, 4000); 
+        }
+
+        window.addEventListener('pointerdown', function() {
+            showUI();
+        });
+
+        setTimeout(showUI, 500);
+
+        function init() {
+            container = document.getElementById('canvas-container');
+
+            camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+            scene = new THREE.Scene();
+
+            uniforms = {
+                u_time: { value: 0.0 },
+                u_resolution: { value: new THREE.Vector2() },
+                u_camera_offset: { value: new THREE.Vector2() },
+                u_minute: { value: 0.0 },
+                u_second: { value: 0.0 },
+                u_hour_float: { value: 0.0 },
+                u_transition: { value: 1.0 },
+                u_is_pm: { value: 0.0 },
+                u_text_texture: { value: textTexture },
+
+                // Custom Style Uniforms (Initialized to the sunset-twilight reference colors)
+                u_bg_top: { value: new THREE.Color('#2b4474') },
+                u_bg_bot: { value: new THREE.Color('#df917c') },
+                u_outer_tint: { value: new THREE.Color('#ffffff') },
+                u_bond_color: { value: new THREE.Color('#4052e0') },
+                u_minute_color: { value: new THREE.Color('#052345') },
+                u_center_top: { value: new THREE.Color('#253595') },
+                u_center_bot: { value: new THREE.Color('#f5a682') }
+            };
+
+            material = new THREE.ShaderMaterial({
+                vertexShader: vertexShader,
+                fragmentShader: fragmentShader,
+                uniforms: uniforms,
+                depthWrite: false,
+                depthTest: false
+            });
+
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            const mesh = new THREE.Mesh(geometry, material);
+            scene.add(mesh);
+
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: false, 
+                powerPreference: "high-performance",
+                alpha: false, 
+                stencil: false, 
+                depth: false
+            });
+            
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.0));
+            container.appendChild(renderer.domElement);
+
+            onWindowResize();
+            window.addEventListener('resize', onWindowResize, false);
+            window.addEventListener('orientationchange', () => setTimeout(onWindowResize, 100), false);
+
+            updateClockData(true);
+            setupColorPickers();
+        }
+
+        // Connect the style customization panel input values dynamically to WebGL uniforms
+        function setupColorPickers() {
+            const pickers = {
+                'bg-top-color': 'u_bg_top',
+                'bg-bot-color': 'u_bg_bot',
+                'outer-tint-color': 'u_outer_tint',
+                'bond-color': 'u_bond_color',
+                'minute-color': 'u_minute_color',
+                'center-top-color': 'u_center_top',
+                'center-bot-color': 'u_center_bot'
+            };
+
+            Object.entries(pickers).forEach(([id, uniformName]) => {
+                const element = document.getElementById(id);
+                element.addEventListener('input', (e) => {
+                    uniforms[uniformName].value.set(e.target.value);
+                });
+            });
+        }
+
+        function onWindowResize() {
+            const width = container.clientWidth || window.innerWidth;
+            const height = container.clientHeight || window.innerHeight;
+            renderer.setSize(width, height);
+            uniforms.u_resolution.value.set(width, height);
+        }
+
+        function updateClockData(immediate = false) {
+            const now = new Date();
+            const h = now.getHours();
+            const m = now.getMinutes();
+            const s = now.getSeconds();
+            const ms = now.getMilliseconds();
+
+            let h12 = h % 12;
+            if (h12 === 0) h12 = 12;
+            const hourString = h12.toString().padStart(2, '0');
+
+            if (hourString !== targetHour) {
+                if (immediate) {
+                    currentHour = hourString;
+                    targetHour = hourString;
+                    transitionProgress = 1.0;
+                    drawHourText("", targetHour, 1.0);
+                } else {
+                    currentHour = targetHour || hourString;
+                    targetHour = hourString;
+                    transitionProgress = 0.0;
+                }
+            }
+
+            const totalSeconds = s + (ms / 1000.0);
+            uniforms.u_minute.value = m + (s / 60.0) + (ms / 60000.0);
+            uniforms.u_second.value = totalSeconds;
+            
+            uniforms.u_hour_float.value = h + (m / 60.0) + (s / 3600.0) + (ms / 3600000.0);
+            uniforms.u_transition.value = transitionProgress;
+            uniforms.u_is_pm.value = h >= 12 ? 1.0 : 0.0;
+
+            const currentCycleIndex = Math.floor(totalSeconds / 5.0);
+            if (currentCycleIndex !== lastMergerCycleIndex) {
+                if (lastMergerCycleIndex !== -1) {
+                    audioEngine.playFluidBloop();
+                }
+                lastMergerCycleIndex = currentCycleIndex;
+            }
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                targetMouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 2;
+                targetMouseY = (e.touches[0].clientY / window.innerHeight - 0.5) * 2;
+            }
+        }, { passive: true });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = clock.getElapsedTime();
+            uniforms.u_time.value = time;
+
+            updateClockData(false);
+
+            if (transitionProgress < 1.0) {
+                transitionProgress += 0.015; 
+                if (transitionProgress > 1.0) transitionProgress = 1.0;
+                drawHourText(currentHour, targetHour, transitionProgress);
+            }
+
+            mouseX += (targetMouseX - mouseX) * 0.04;
+            mouseY += (targetMouseY - mouseY) * 0.04;
+            const breathingX = Math.sin(time * 0.4) * 0.02;
+            const breathingY = Math.cos(time * 0.3) * 0.02;
+
+            uniforms.u_camera_offset.value.set(
+                mouseX * 0.08 + breathingX, 
+                mouseY * 0.08 + breathingY
+            );
+
+            renderer.render(scene, camera);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
