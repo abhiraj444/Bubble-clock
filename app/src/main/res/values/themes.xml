@@ -1,0 +1,7 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.TransparentClock" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#2b4474</item>
+        <item name="colorPrimaryVariant">#253595</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+</resources>
